@@ -9,8 +9,10 @@ def main():
     # подкоманда cat
     cat_parser = subparsers.add_parser("cat", help="Вывести содержимое файла")
     cat_parser.add_argument("--input", required=True)
+    cat_parser.add_argument("-m", default = True, help="Нумеровать строки")
     cat_parser.add_argument("-n", action="store_true", help="Нумеровать строки")
 
+    # cat -n -m False
     # подкоманда stats
     stats_parser = subparsers.add_parser("stats", help="Частоты слов")
     stats_parser.add_argument("--input", required=True)
@@ -26,6 +28,8 @@ def main():
                 line_num = 0
                 for line in file:
                     line_num += 1
+                    if args.m:
+                        ...
                     if args.n:
                         print(f'{line_num} {line.strip()}')
                     else:

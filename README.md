@@ -633,4 +633,207 @@ if __name__ == "__main__":
 ### смысла показывать запуски нет, т.к. --help не нужен, а сама работа зависит от 5-й лабы.
 #### json2csv: json2csv --in ../../data/lab05/samples/people.json --out ../../data/lab06/out/people_from_json.csv
 #### csv2json: csv2json --in ../../data/lab05/samples/people.csv --out ../../data/lab06/out/people_from_csv.json
-#### csv2xlsx: csv2xlsx --in ../../data/lab05/samples/people.csv --out ../../data/lab06/out/people_from_csv.xlsx    
+#### csv2xlsx: csv2xlsx --in ../../data/lab05/samples/people.csv --out ../../data/lab06/out/people_from_csv.xlsx
+
+# Лабараторная работа №7
+## Задание 1
+### search.py
+```python
+def linear_search(nums: list, x: int) -> int:
+    for i, num in enumerate(nums):
+        if num == x:
+            return i
+    return -1
+
+
+def binary_search(sorted_nums: list, x: int) -> int:
+    low, high = 0, len(sorted_nums) - 1
+    while low <= high:
+        mid = (low + high) // 2
+        if sorted_nums[mid] < x:
+            low = mid + 1
+        elif sorted_nums[mid] > x:
+            high = mid - 1
+        else:
+            return mid
+    return -1
+
+
+def two_sum_brute(nums:list, target:int) -> tuple[int, int] | None:
+    for i, num1 in enumerate(nums):
+        for j, num2 in enumerate(nums[i + 1:]):
+            if num1 + num2 == target:
+                return i, j
+    return None
+
+
+def two_sum_fast(nums:list, target:int) -> tuple[int, int] | None:
+    checked = {}
+    for i, num in enumerate(nums):
+        need = target - num
+        if need in checked:
+            return checked[need], i
+        checked[num] = i
+    return None
+```
+## Задание 2
+### sorting.py
+```python
+def bubble_sort(nums: list) -> list:
+    for i in range(len(nums)):
+        for j in range(i + 1, len(nums) - 1):
+            if nums[i] > nums[j + 1]:
+                nums[i], nums[j + 1] = nums[j + 1], nums[i]
+    return nums
+
+
+def insertion_sort(nums: list) -> list:
+    for i in range(1, len(nums)):
+        cur = nums[i]
+        j = i - 1
+        while j >= 0 and nums[j] > cur:
+            nums[j + 1] = nums[j]
+            j -= 1
+        nums[j + 1] = cur
+    return nums
+
+
+def selection_sort(nums: list) -> list:
+    for i in range(len(nums) - 1):
+        start_index = i
+        for j in range(i + 1, len(nums)):
+            if nums[j] < nums[start_index]:
+                start_index = j
+        nums[start_index], nums[i] = nums[i], nums[start_index]
+    return nums
+```
+## Задание 3
+### check.py
+```python
+from random import randint
+from .search import *
+
+def check_sorting(fn, trials=100) -> None:
+    for _ in range(trials):
+        current_test = [randint(0,1000) for _ in range(randint(1,100))]
+        assert fn(current_test) == sorted(current_test), f'Function failed to sort at {current_test}'
+
+
+def check_search() -> None:
+    current_test = [randint(0, 1000) for _ in range(randint(1, 100))]
+    target = current_test[randint(0, len(current_test) - 1)]
+    assert linear_search(current_test, target) == current_test.index(target), f'linear_search failed at {current_test} with target {target}'
+    assert binary_search(current_test, target) == current_test.index(target), f'binary_search failed at {current_test} with target {target}'
+
+
+def check_two_sum(trials=100) -> None:
+    for _ in range(trials):
+        current_test = [randint(0, 1000) for _ in range(randint(1, 100))]
+        index1 = randint(0, len(current_test) - 1)
+        index2 = randint(0, len(current_test) - 1)
+        while index2 == index1: index2 = randint(0, len(current_test) - 1)
+        target_sum = current_test[index1] + current_test[index2]
+        assert (two_sum_brute(current_test, target_sum) == index1, index2), f'two_sum_brute failed to find at {current_test} with target sum {target_sum} and target indexes {index1} and indexes {index1, index2}'
+        assert (two_sum_fast(current_test, target_sum) == index1, index2), f'two_sum_fast failed to find at {current_test} with target sum {target_sum} and target indexes {index1} and indexes {index1, index2}'
+```
+## Задание 4
+### bench.py
+```python
+import random
+import timeit
+from pathlib import Path
+
+from .sorting import *
+from .search import *
+from ..lab04.io_text_csv import write_csv
+
+def sort_3(sorts:list) -> list:
+    """Берёт все сортировки, поданные на вход и сравнивает их с sorted"""
+    sorts = [sorted] + sorts
+    # 3 сортировки
+    results = {}
+    for sort in sorts: results[sort.__name__] = []
+    for data_len in range(3):
+        data_len = int('1000' + '0' * data_len)
+        data = [random.randint(1, data_len) for _ in range(data_len)]
+        for sort in sorts:
+            t = timeit.timeit(lambda: sort(data), number=1)
+            if t > 60:
+                results[sort.__name__].append('>60сек')
+            else:
+                t = timeit.timeit(lambda: sort(data), number=10)
+                results[sort.__name__].append(f'{(t / 10):.4f}'[:6])
+    sort_name_len = max(max(map(len, results.keys())), 8)
+    # print('-' * (sort_name_len + 27))
+    # print(*['Имя ф-ии', 'n=10^3', 'n=10^4', 'n=10^5'],sep=' | ')
+    # print('-' * (sort_name_len + 27))
+    csv_list = []
+    for sort_res in results.keys():
+        # print(*([sort_res + ' ' * (sort_name_len - len(sort_res))] + results[sort_res]), sep=' | ')
+        # print('-' * (sort_name_len + 27))
+        csv_list.extend([('sort_3', 10**(n + 3), sort_res, results[sort_res][n]) for n in range(3)])
+    return csv_list
+
+def search_line_bin() -> list:
+    data = [random.randint(1, 100_000) for _ in range(100_000)]
+    res = []
+    linear_time = timeit.timeit(lambda: linear_search(data, random.randint(1, 100_000)), number=10_000)
+    res.append(('search_line_bin', 10_000, linear_search.__name__, linear_time))
+    sort_time = timeit.timeit(lambda: sorted(data), number=1)
+    data.sort()
+    binary_time = timeit.timeit(lambda: binary_search(data, random.randint(1, 100_000)), number=10_000)
+    res.append(('search_line_bin', 10_000, binary_search.__name__, f'{binary_time},{sort_time}'))
+    return res
+
+def search_sum_two() -> list:
+    res = []
+    for i in range(2):
+        data = sorted([random.randint(1, 10_000) for _ in range(10 ** (i + 3))])
+        for search in [two_sum_fast, two_sum_brute]:
+            search_time = timeit.timeit(lambda: search(data, random.randint(1, 100_000)), number=1_000)
+            res.append(('search_sum_two', 10 ** (i + 3), search.__name__, search_time))
+    return res
+
+
+def sort_bench() -> None:
+    total_res = []
+    total_res.extend(sort_3([]))
+    total_res.extend(sort_3([bubble_sort, selection_sort, insertion_sort]))
+    total_res.extend(search_line_bin())
+    total_res.extend(search_sum_two())
+    write_csv(total_res, Path(__file__ + '../../../../data/lab07/bench.csv').resolve(), ('task', 'n', 'impl', 'seconds', 'sort_time'))
+
+
+
+if __name__ == '__main__':
+    random.seed(42)
+    sort_bench()
+```
+### bench.csv
+```csv
+task,n,impl,seconds,sort_time
+sort_3,1000,sorted,0.0001
+sort_3,10000,sorted,0.0010
+sort_3,100000,sorted,0.0149
+sort_3,1000,bubble_sort,0.0286
+sort_3,10000,bubble_sort,2.8521
+sort_3,100000,bubble_sort,>60сек
+sort_3,1000,selection_sort,0.0186
+sort_3,10000,selection_sort,1.7884
+sort_3,100000,selection_sort,>60сек
+sort_3,1000,insertion_sort,0.0001
+sort_3,10000,insertion_sort,0.0011
+sort_3,100000,insertion_sort,0.0123
+random,10000,linear_search,35.75442040001508
+binary_search, 10000,binary_search,0.02661529998295009,0.015329599962569773
+random,1000,two_sum_fast,0.10673210001550615
+random,1000,two_sum_brute,25.639853399945423
+random,10000,two_sum_fast,0.9978257999755442
+random,10000,two_sum_brute,3329.859256399912
+```
+### Выводы
+#### 1. Пузырёк замедляется в 100 раз при увеличении n в 10 раз т.к. его асимптотика представляет O(n^2), а у sorted O(n*log(n))
+#### 2. Бинарный поиск бесполезен на неотсортированном массиве, тк среднее число крайних чисел может не состоять из двух меньших чисел, соответственно пропуская большие числа. Окупается когда список отсортирован, потому что его асимптотика O(log(n)), а у линейного O(n)
+#### 3. Всё ок
+
+# Лабораторная работа №8
