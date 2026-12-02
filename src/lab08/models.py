@@ -25,10 +25,13 @@ def validate_student(rec) -> None:
 
     if not isinstance(rec["birthdate"], str): raise TypeError("birthdate must be a string")
 
+    err = False
     try:
         if date.today() < date.fromisoformat(rec["birthdate"]):
-            raise ValueError("birthdate must not be in the future")
+            err = True
     except ValueError: raise ValueError("birthdate must be in an ISO format YYYY-MM-DD")
+    finally:
+        if err: raise ValueError("birthdate must not be in the future")
 
     if not isinstance(rec["group"], str): raise TypeError("group must be a string")
     if rec["group"] == '': raise ValueError("group must not be empty")

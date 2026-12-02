@@ -22,4 +22,13 @@ def students_from_json(path: str | Path) -> list[dict]:
             students.append(student)
         except Exception as err:
             raise ValueError(f"Incorrect entry №{i}: {err}") from err
-        return students
+    return students
+
+
+if __name__ == "__main__":
+    path = Path(__file__ + "../../../../data/lab08/students_input.json").resolve()
+    result = students_from_json(path)
+    path2 = Path(__file__ + "../../../../data/lab08/students_output.json").resolve()
+    students_to_json(result, path2)
+    path3 = Path(__file__ + "../../../../data/lab08/students_bad.json").resolve()
+    students_from_json(path3)

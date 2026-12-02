@@ -837,3 +837,180 @@ random,10000,two_sum_brute,3329.859256399912
 #### 3. Всё ок
 
 # Лабораторная работа №8
+## Задание 1
+### models.py
+```python
+from datetime import datetime, date
+
+STUDENT_FIELDS = ("fio", "birthdate", "group", "gpa")
+
+
+def make_student(fio, birthdate, group, gpa):
+    rec = {"fio": fio, "birthdate": birthdate, "group": group, "gpa": gpa}
+
+    validate_student(rec)
+
+    rec["gpa"] = float(rec["gpa"])
+
+    return rec
+
+
+def validate_student(rec) -> None:
+    if not isinstance(rec, dict):
+        raise ValueError("Student record must be a dictionary")
+
+    if set(rec) != set(STUDENT_FIELDS):
+        raise ValueError("Student record must contain fields: 'fio', 'birthdate', 'group', 'gpa'")
+
+    if not isinstance(rec["fio"], str): raise TypeError("fio must be a string")
+    if rec["fio"] == '': raise ValueError("fio must not be empty")
+
+    if not isinstance(rec["birthdate"], str): raise TypeError("birthdate must be a string")
+
+    try:
+        if date.today() < date.fromisoformat(rec["birthdate"]):
+            raise ValueError("birthdate must not be in the future")
+    except ValueError: raise ValueError("birthdate must be in an ISO format YYYY-MM-DD")
+
+    if not isinstance(rec["group"], str): raise TypeError("group must be a string")
+    if rec["group"] == '': raise ValueError("group must not be empty")
+
+    if not isinstance(rec["gpa"], (int, float)): raise ValueError("gpa must be a number")
+    if not (0 <= rec["gpa"] <= 5): raise ValueError("gpa must be withing a range from 0 to 5")
+
+
+def student_age(rec, today=None):
+    validate_student(rec)
+
+    b = date.fromisoformat(rec["birthdate"])
+    today = today or date.today()
+    age = today.year - b.year
+    if (today.month, today.day) < (b.month, b.day):
+        age -= 1
+    return age
+
+
+def student_to_dict(rec):
+    validate_student(rec)
+
+    return {
+        "fio": rec["fio"],
+        "birthdate": rec["birthdate"],
+        "group": rec["group"],
+        "gpa": rec["gpa"]
+    }
+
+
+def student_from_dict(d):
+    rec = {
+        "fio": d["fio"],
+        "birthdate": d["birthdate"],
+        "group": d["group"],
+        "gpa": d["gpa"]
+    }
+    validate_student(rec)
+
+    return rec
+
+
+def format_student(rec):
+    validate_student(rec)
+    return f"Имя: {rec["fio"]}, Группа: {rec["group"]}, Оценка: {rec["gpa"]}"
+
+
+def update_student(rec, **fields) -> STUDENT_FIELDS:
+    validate_student(rec)
+    if not all([field in STUDENT_FIELDS for field in fields.keys()]):
+        raise KeyError("Student record must only contain fields: 'fio', 'birthdate', 'group', 'gpa'")
+    for field in fields.keys():
+        rec[field] = fields[field]
+    validate_student(rec)
+    return rec
+```
+## Задание 2
+### serialize.py
+```python
+import json
+from pathlib import Path
+from .models import student_to_dict, student_from_dict
+
+
+def students_to_json(students: list[dict], path: str | Path) -> None:
+    data = [student_to_dict(student) for student in students]
+
+    with open(path, "w", encoding="utf-8") as file:
+        json.dump(data, file, ensure_ascii=False, indent=2)
+
+def students_from_json(path: str | Path) -> list[dict]:
+    with open(path, "r", encoding="utf-8") as file:
+        data = json.load(file)
+
+    if not isinstance(data, list):
+        raise ValueError("JSON must contain a list of students")
+    students = []
+    for i, record in enumerate(data, start=1):
+        try:
+            student = student_from_dict(record)
+            students.append(student)
+        except Exception as err:
+            raise ValueError(f"Incorrect entry №{i}: {err}") from err
+    return students
+
+
+if __name__ == "__main__":
+    path = Path(__file__ + "../../../../data/lab08/students_input.json").resolve()
+    result = students_from_json(path)
+    path2 = Path(__file__ + "../../../../data/lab08/students_output.json").resolve()
+    students_to_json(result, path2)
+    path3 = Path(__file__ + "../../../../data/lab08/students_bad.json").resolve()
+    students_from_json(path3)
+```
+## файлы
+### students_input.json
+```json
+[{
+  "fio": "Geroi Aranid Yernov",
+  "group": "Dungeon-5-2-3",
+  "gpa": 2.6,
+  "birthdate": "2020-04-05"
+},{
+  "fio": "BdsdjFBdd fgsdfg gdf",
+  "group": "Dungeon-5-24-3",
+  "gpa": 2.6,
+  "birthdate": "2020-04-05"
+}]
+```
+### students_output.json
+```json
+[
+  {
+    "fio": "Geroi Aranid Yernov",
+    "birthdate": "2020-04-05",
+    "group": "Dungeon-5-2-3",
+    "gpa": 2.6
+  },
+  {
+    "fio": "BdsdjFBdd fgsdfg gdf",
+    "birthdate": "2020-04-05",
+    "group": "Dungeon-5-24-3",
+    "gpa": 2.6
+  }
+]
+```
+### students_bad.json
+```json
+[{
+  "fio": "Geroi Aranid Yernov",
+  "group": "Dungeon-5-2-3",
+  "gpa": 2.6,
+  "birthdate": "2020-4-05"
+},{
+  "fio": "BdsdjFBdd fgsdfg gdf",
+  "group": "Dungeon-5-24-3",
+  "gpa": 2.6,
+  "birthdate": "2020-04-05"
+}
+]
+```
+### При запуске
+![error](images/lab08/Screenshot_698.png)
